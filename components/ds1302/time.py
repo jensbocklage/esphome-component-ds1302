@@ -1,3 +1,5 @@
+import inspect
+
 import esphome.config_validation as cv
 import esphome.codegen as cg
 from esphome import automation
@@ -18,6 +20,13 @@ DS1302Component = ds1302_ns.class_("DS1302Component", time.RealTimeClock)
 WriteAction = ds1302_ns.class_("WriteAction", automation.Action)
 ReadAction = ds1302_ns.class_("ReadAction", automation.Action)
 
+# Both actions finish inside play(). ESPHome 2026.3+ asks for this; older versions lack the argument.
+ACTION_KWARGS = (
+    {"synchronous": True}
+    if "synchronous" in inspect.signature(automation.register_action).parameters
+    else {}
+)
+
 
 CONFIG_SCHEMA = time.TIME_SCHEMA.extend(
     {
@@ -37,6 +46,7 @@ CONFIG_SCHEMA = time.TIME_SCHEMA.extend(
             cv.GenerateID(): cv.use_id(DS1302Component),
         }
     ),
+    **ACTION_KWARGS,
 )
 async def ds1302_write_time_to_code(config, action_id, template_arg, args):
     var = cg.new_Pvariable(action_id, template_arg)
@@ -52,6 +62,7 @@ async def ds1302_write_time_to_code(config, action_id, template_arg, args):
             cv.GenerateID(): cv.use_id(DS1302Component),
         }
     ),
+    **ACTION_KWARGS,
 )
 async def ds1302_read_time_to_code(config, action_id, template_arg, args):
     var = cg.new_Pvariable(action_id, template_arg)
